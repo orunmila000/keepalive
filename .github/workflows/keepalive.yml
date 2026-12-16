@@ -1,0 +1,36 @@
+name: keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Ping one free web service per workspace
+        run: |
+          set -u
+          fail=0
+          ping() {
+            name="$1"; url="$2"
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$url" || true)
+            echo "$name  $url  -> HTTP ${code:-000}"
+            case "${code:-000}" in
+              2*|3*) ;;
+              *) fail=1 ;;
+            esac
+          }
+          # IFA's workspace (ifanioba0): WestNaira API
+          ping "westnaira-api" "https://westnaira-api.onrender.com/health"
+          # Ife's workspace (ifeoluwa50017): OWO API
+          ping "owo-api" "https://owo-api-zwos.onrender.com/health"
+          # Ifá Digital House API
+          ping "ifa-api" "https://api.ifadigitalhouse.online/health"
+          # World Spiritual Knowledge
+          ping "world-spiritual-knowledge" "https://worldspiritualknowledge.space/"
+          # OJÚ AYÉ game server
+          ping "ojuaye-nakama" "https://ojuaye-nakama.onrender.com/healthcheck"
+          exit $fail
